@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { GraduationCap, User, Users, ShieldCheck, ArrowRight, CheckCircle2, BookOpen, Award, CalendarDays } from 'lucide-react'
+import { GraduationCap, User, Users, ShieldCheck, ArrowRight, CheckCircle2, BookOpen, Award, CalendarDays, Eye, EyeOff } from 'lucide-react'
 import { useLMS } from '../store/useLMS'
 import type { Role } from '../types/lms'
 
@@ -17,13 +17,29 @@ const highlights = [
 
 export function LoginPage() {
   const { login, toast } = useLMS()
-  const [selected, setSelected] = useState<Role>('student')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState('23SCSE05@learning.sbnitm.ac.in')
+  const [password, setPassword] = useState('demo1234')
+  const [showPassword, setShowPassword] = useState(false)
 
   const demo = (role: Role) => {
     const id = role === 'student' ? 'u_s1' : role === 'faculty' ? 'u_f1' : 'u_a1'
     login(id)
     toast({ title: 'Signed in', message: `${role === 'student' ? 'Aarav Sharma (23SCSE05)' : role === 'faculty' ? 'Prof. Anil Verma' : 'Dr. Rajesh Choudhary'}`, tone: 'ok' })
+  }
+
+  const handleSignIn = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (email.includes('faculty') || email.includes('FAC')) {
+      demo('faculty')
+    } else if (email.includes('hod') || email.includes('admin')) {
+      demo('admin')
+    } else {
+      demo('student')
+    }
+  }
+
+  const handleForgotPassword = () => {
+    toast({ title: 'Password Reset', message: 'Reset instructions sent to your institute email.', tone: 'info' })
   }
 
   return (
@@ -80,41 +96,49 @@ export function LoginPage() {
           <h1 className="font-display text-2xl font-bold text-slate-900">Welcome back</h1>
           <p className="text-sm text-slate-500 mt-1">Sign in to your institute portal to continue.</p>
 
-          {/* Role selector */}
-          <div className="mt-6 grid grid-cols-3 gap-2">
-            {roleCards.map((r) => (
-              <button
-                key={r.role}
-                onClick={() => setSelected(r.role)}
-                className={`rounded-xl border p-3 text-left transition ${selected === r.role ? 'border-brand ring-2 ring-brand/15 bg-brand/5' : 'border-line bg-white hover:border-slate-300'}`}
-              >
-                <span className={`h-8 w-8 rounded-lg flex items-center justify-center ${r.tone}`}><r.icon size={16} /></span>
-                <p className="mt-2 text-xs font-semibold text-slate-800">{r.label}</p>
-                <p className="text-[10px] text-slate-400 leading-snug mt-0.5">{r.desc}</p>
-              </button>
-            ))}
-          </div>
-
           {/* Form */}
-          <div className="mt-5 space-y-3">
+          <form onSubmit={handleSignIn} className="mt-6 space-y-4">
             <div>
               <label className="label">Institute email or roll number</label>
               <input
                 className="input"
-                placeholder={selected === 'student' ? '23SCSE05@learning.sbnitm.ac.in' : selected === 'faculty' ? 'FAC-101@sbnitm.ac.in' : 'hod.cse@sbnitm.ac.in'}
+                placeholder="23SCSE05@learning.sbnitm.ac.in"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                required
               />
             </div>
             <div>
-              <label className="label">Password</label>
-              <input type="password" className="input" placeholder="••••••••" defaultValue="demo1234" />
+              <div className="flex items-center justify-between mb-1">
+                <label className="label mb-0">Password</label>
+                <button type="button" onClick={handleForgotPassword} className="text-xs font-medium text-brand hover:underline">
+                  Forgot password?
+                </button>
+              </div>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  className="input pr-10"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </div>
-            <button className="btn btn-primary w-full justify-center" onClick={() => demo(selected)}>
+            <button type="submit" className="btn btn-primary w-full justify-center">
               Sign in
               <ArrowRight size={15} />
             </button>
-          </div>
+          </form>
 
           <div className="flex items-center gap-3 my-5">
             <div className="h-px flex-1 bg-line" />
@@ -142,3 +166,4 @@ export function LoginPage() {
     </div>
   )
 }
+

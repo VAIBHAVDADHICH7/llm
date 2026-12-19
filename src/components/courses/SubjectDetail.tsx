@@ -1,22 +1,24 @@
 import { useState } from 'react'
-import { BookOpen, FileText, Download, Link2, ArrowLeft, FlaskConical, Paperclip, FileQuestion, CalendarClock, Megaphone } from 'lucide-react'
+import { BookOpen, FileText, Download, Link2, ArrowLeft, Paperclip, FileQuestion, CalendarClock, Megaphone, CheckCircle2, XCircle, Clock } from 'lucide-react'
 import { useLMS } from '../../store/useLMS'
 import { Badge, Avatar, EmptyState } from '../ui/primitives'
 import { timeAgo, formatDate, branchLabel } from '../../lib/utils'
 import type { Subject } from '../../types/lms'
 
-const tabs = ['Syllabus & Units', 'Notes & Resources', 'Assignments', 'Announcements'] as const
+const tabs = ['Syllabus & Overview', 'Notes & Materials', 'Attendance', 'Quizzes & Tests'] as const
 
 export function SubjectDetail({ subject }: { subject: Subject }) {
   const s = useLMS()
-  const [tab, setTab] = useState<(typeof tabs)[number]>('Syllabus & Units')
+  const [tab, setTab] = useState<(typeof tabs)[number]>('Syllabus & Overview')
   const units = s.getUnits(subject.id)
   const notes = s.getNotes(subject.id)
-  const assignments = s.getAssignments(subject.id)
-  const announcements = s.announcements.filter((a) => a.approved && a.category === 'academic')
+  const quizzes = s.getQuizzes(subject.id)
   const faculty = s.getUser(subject.facultyId)
-  const studentAssignments = s.currentUser?.role === 'student' ? s.getStudentAssignments().filter((x) => x.subjectId === subject.id) : []
-  const canManage = s.currentUser?.role === 'faculty' || s.currentUser?.role === 'admin'
+  const studentAttendance = s.currentUser?.role === 'student' ? s.attendance.filter((a) => a.studentId === s.currentUser?.id && a.subjectId === subject.id) : []
+
+  const totalClasses = studentAttendance.length
+  const attendedClasses = studentAttendance.filter((a) => a.status === 'present').length
+  const attendancePct = totalClasses > 0 ? Math.round((attendedClasses / totalClasses) * 100) : 85
 
   return (
     <div className="animate-fadeIn">
@@ -56,9 +58,16 @@ export function SubjectDetail({ subject }: { subject: Subject }) {
         ))}
       </div>
 
-      {/* Syllabus & Units */}
-      {tab === 'Syllabus & Units' && (
+      {/* Syllabus & Overview */}
+      {tab === 'Syllabus & Overview' && (
         <div className="space-y-4">
+          <div className="card p-5 bg-brand/5 border-brand/20">
+            <h3 className="font-display font-bold text-sm text-slate-900">Course Overview</h3>
+            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              This course follows the Rajasthan Technical University (RTU) B.Tech curriculum for {branchLabel(subject.branch)} (Semester {subject.semester}). It covers theoretical foundations, practical problem solving, and internal assessments.
+            </p>
+          </div>
+
           {units.length === 0 && <EmptyState icon={BookOpen} title="No units yet" message="Syllabus is being updated by faculty." />}
           {units.map((u) => (
             <div key={u.id} className="card p-5">
@@ -86,8 +95,8 @@ export function SubjectDetail({ subject }: { subject: Subject }) {
         </div>
       )}
 
-      {/* Notes & Resources */}
-      {tab === 'Notes & Resources' && (
+      {/* Notes & Materials */}
+      {tab === 'Notes & Materials' && (
         <div className="grid sm:grid-cols-2 gap-3">
           {notes.length === 0 && <div className="sm:col-span-2"><EmptyState icon={FileText} title="No resources yet" message="Faculty will upload notes, slides and links here." /></div>}
           {notes.map((n) => (
@@ -113,49 +122,65 @@ export function SubjectDetail({ subject }: { subject: Subject }) {
         </div>
       )}
 
-      {/* Assignments */}
-      {tab === 'Assignments' && (
-        <div className="space-y-3">
-          {assignments.length === 0 && <EmptyState icon={Paperclip} title="No assignments" message="This subject has no assignments yet." />}
-          {assignments.map((a) => {
-            const mine = studentAssignments.find((x) => x.id === a.id)
-            return (
-              <div key={a.id} className="card p-4 flex items-center gap-4">
-                <span className="h-10 w-10 rounded-xl bg-accent/10 text-accent flex items-center justify-center shrink-0"><FileQuestion size={17} /></span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold text-slate-800">{a.title}</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">{a.description}</p>
-                  <p className="text-[10px] text-slate-400 mt-1">Due {formatDate(a.dueDate)} · {a.maxMarks} marks</p>
+      {/* Attendance */}
+      {tab === 'Attendance' && (
+        <div className="space-y-4">
+          <div className="card p-5 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-slate-400 font-medium">Subject Attendance Overview</p>
+              <h3 className="font-display text-2xl font-bold text-slate-900 mt-1">{attendancePct}%</h3>
+              <p className="text-xs text-slate-500 mt-0.5">{attendedClasses} attended out of {totalClasses} classes recorded</p>
+            </div>
+            <div className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${attendancePct >= 75 ? 'bg-ok/10 text-ok' : attendancePct >= 70 ? 'bg-warn/10 text-warn' : 'bg-danger/10 text-danger'}`}>
+              {attendancePct >= 75 ? 'Safe (≥75%)' : attendancePct >= 70 ? 'Warning (70-74%)' : 'Shortage (<70%)'}
+            </div>
+          </div>
+
+          <div className="card divide-y divide-line overflow-hidden">
+            <div className="p-4 bg-surface font-semibold text-xs text-slate-600 flex justify-between">
+              <span>Date</span>
+              <span>Status</span>
+            </div>
+            {studentAttendance.length === 0 ? (
+              <div className="p-6"><EmptyState icon={CalendarClock} title="No attendance logs" message="Attendance records for this subject will appear here." /></div>
+            ) : (
+              studentAttendance.map((rec) => (
+                <div key={rec.id} className="p-4 flex items-center justify-between text-xs">
+                  <span className="font-medium text-slate-800">{formatDate(rec.date)}</span>
+                  <span className={`px-2.5 py-1 rounded-lg font-semibold uppercase tracking-wider text-[10px] ${rec.status === 'present' ? 'bg-ok/10 text-ok' : 'bg-danger/10 text-danger'}`}>
+                    {rec.status}
+                  </span>
                 </div>
-                {canManage ? (
-                  <Badge tone="neutral">{s.submissions.filter((x) => x.assignmentId === a.id).length} submissions</Badge>
-                ) : mine ? (
-                  <Badge tone={mine.status === 'graded' ? 'ok' : mine.status === 'submitted' ? 'warn' : 'danger'} className="capitalize">{mine.status}</Badge>
-                ) : (
-                  <button className="btn btn-outline text-xs py-2" onClick={() => { s.setSelectedSubject(subject.id); s.setPage('assignments') }}>Submit</button>
-                )}
-              </div>
-            )
-          })}
+              ))
+            )}
+          </div>
         </div>
       )}
 
-      {/* Announcements */}
-      {tab === 'Announcements' && (
+      {/* Quizzes & Tests */}
+      {tab === 'Quizzes & Tests' && (
         <div className="space-y-3">
-          {announcements.length === 0 && <EmptyState icon={Megaphone} title="No subject announcements" message="Class-specific announcements appear here." />}
-          {announcements.map((a) => (
-            <div key={a.id} className="card p-4">
-              <div className="flex items-center gap-2 flex-wrap">
-                {a.pinned && <Badge tone="warn">Pinned</Badge>}
-                <Badge tone="brand" className="capitalize">{a.category}</Badge>
-                <span className="text-[10px] text-slate-400 ml-auto">{timeAgo(a.postedAt)}</span>
+          {quizzes.length === 0 && <EmptyState icon={FileQuestion} title="No quizzes or tests" message="Faculty hasn't published any quizzes for this subject yet." />}
+          {quizzes.map((q) => {
+            const attempt = s.attempts.find((a) => a.quizId === q.id && a.studentId === s.currentUser?.id)
+            return (
+              <div key={q.id} className="card p-4 flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-xs font-semibold text-slate-900">{q.title}</h3>
+                    {attempt && <Badge tone={attempt.score / attempt.total >= 0.75 ? 'ok' : 'danger'}>{attempt.score / attempt.total >= 0.75 ? 'Passed' : 'Needs Review'}</Badge>}
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1">{q.questions.length} Questions · {q.durationMinutes} mins · Open until {formatDate(q.openUntil)}</p>
+                </div>
+                <button
+                  onClick={() => { s.setSelectedSubject(subject.id); s.setPage('quiz') }}
+                  className="btn btn-outline text-xs py-2 shrink-0"
+                >
+                  {attempt ? 'Review' : 'Take Quiz'}
+                </button>
               </div>
-              <p className="text-[13px] font-semibold text-slate-800 mt-2">{a.title}</p>
-              <p className="text-xs text-slate-500 mt-1 leading-relaxed">{a.body}</p>
-              <p className="text-[10px] text-slate-400 mt-2">{a.postedBy}</p>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
     </div>
