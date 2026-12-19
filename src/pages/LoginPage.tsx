@@ -111,7 +111,7 @@ export function LoginPage() {
               <input type="password" className="input" placeholder="••••••••" defaultValue="demo1234" />
             </div>
             <button className="btn btn-primary w-full justify-center" onClick={() => demo(selected)}>
-              Sign in as {roleCards.find((r) => r.role === selected)?.label}
+              Sign in
               <ArrowRight size={15} />
             </button>
           </div>

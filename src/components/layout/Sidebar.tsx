@@ -24,12 +24,12 @@ export function Sidebar() {
 
       <aside
         className={cn(
-          'fixed z-50 inset-y-0 left-0 w-[264px] bg-brand text-white flex flex-col transition-transform duration-300 lg:translate-x-0 lg:static',
+          'fixed z-50 inset-y-0 left-0 w-[264px] bg-brand text-white flex flex-col h-screen sticky top-0 transition-transform duration-300 lg:translate-x-0 lg:static',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
         {/* Brand */}
-        <div className="flex items-center gap-3 px-5 pt-6 pb-5">
+        <div className="flex items-center gap-3 px-5 pt-6 pb-5 shrink-0">
           <div className="h-10 w-10 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center shadow-inner">
             <GraduationCap size={20} className="text-white" />
           </div>
@@ -63,37 +63,40 @@ export function Sidebar() {
           })}
         </nav>
 
-        {/* Demo role switcher */}
-        <div className="mx-3 mb-3 p-3 rounded-xl bg-white/8 border border-white/10">
-          <p className="text-[10px] uppercase tracking-wider text-white/45 font-bold mb-2">Demo role switcher</p>
-          <div className="grid grid-cols-3 gap-1">
-            {(['student', 'faculty', 'admin'] as const).map((r) => (
-              <button
-                key={r}
-                onClick={() => switchRole(r)}
-                className={cn(
-                  'px-2 py-1.5 rounded-lg text-[11px] font-semibold transition capitalize',
-                  role === r ? 'bg-white text-brand shadow-sm' : 'text-white/65 hover:bg-white/10',
-                )}
-              >
-                {r}
-              </button>
-            ))}
+        {/* Bottom container anchored to end of sidebar view space */}
+        <div className="shrink-0 mt-auto">
+          {/* Demo role switcher */}
+          <div className="mx-3 mb-3 p-3 rounded-xl bg-white/8 border border-white/10">
+            <p className="text-[10px] uppercase tracking-wider text-white/45 font-bold mb-2">Demo role switcher</p>
+            <div className="grid grid-cols-3 gap-1">
+              {(['student', 'faculty', 'admin'] as const).map((r) => (
+                <button
+                  key={r}
+                  onClick={() => switchRole(r)}
+                  className={cn(
+                    'px-2 py-1.5 rounded-lg text-[11px] font-semibold transition capitalize',
+                    role === r ? 'bg-white text-brand shadow-sm' : 'text-white/65 hover:bg-white/10',
+                  )}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
 
-        {/* User */}
-        <div className="mx-3 mb-4 p-3 rounded-xl bg-white/8 border border-white/10 flex items-center gap-2.5">
-          <Avatar name={currentUser.name} color={currentUser.avatarColor} size="sm" />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-white truncate">{currentUser.name}</p>
-            <p className="text-[10px] text-white/50 font-mono truncate">
-              {currentUser.rollNo ?? currentUser.facultyId ?? 'admin'} · {role}
-            </p>
+          {/* User */}
+          <div className="mx-3 mb-4 p-3 rounded-xl bg-white/8 border border-white/10 flex items-center gap-2.5">
+            <Avatar name={currentUser.name} color={currentUser.avatarColor} size="sm" />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-white truncate">{currentUser.name}</p>
+              <p className="text-[10px] text-white/50 font-mono truncate">
+                {currentUser.rollNo ?? currentUser.facultyId ?? 'admin'} · {role}
+              </p>
+            </div>
+            <button onClick={logout} className="text-white/50 hover:text-white transition shrink-0" title="Sign out" aria-label="Sign out">
+              <LogOut size={15} />
+            </button>
           </div>
-          <button onClick={logout} className="text-white/50 hover:text-white transition shrink-0" title="Sign out" aria-label="Sign out">
-            <LogOut size={15} />
-          </button>
         </div>
       </aside>
     </>
