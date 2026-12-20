@@ -407,7 +407,9 @@ export function buildStudentSubjectProgress(
     const present = recs.filter((r) => r.status === 'present').length
     const absent = recs.filter((r) => r.status === 'absent').length
     const leave = recs.filter((r) => r.status === 'leave').length
-    const percentage = attended ? (present / attended) * 100 : 0
+    const percentage = attended
+      ? Math.round((present / attended) * 100)
+      : 0
     // classes needed to reach 75%: solve (p + x)/(n + x) >= 0.75
     let classesToReach75 = 0
     if (percentage < 75) {

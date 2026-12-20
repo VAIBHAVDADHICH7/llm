@@ -18,7 +18,7 @@ export function SubjectDetail({ subject }: { subject: Subject }) {
 
   const totalClasses = studentAttendance.length
   const attendedClasses = studentAttendance.filter((a) => a.status === 'present').length
-  const attendancePct = totalClasses > 0 ? Math.round((attendedClasses / totalClasses) * 100) : 85
+  const attendancePct = totalClasses > 0 ? Math.round((attendedClasses / totalClasses) * 100) : 0
 
   return (
     <div className="animate-fadeIn">
